@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kubernetes for Beginners</title>
+    <!-- Use CDN for Marked.js to render Markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Use CDN for Highlight.js for code blocks -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/bash.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/yaml.min.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            display: flex;
+            height: 100vh;
+        }
+        #sidebar {
+            width: 250px;
+            background: #f4f4f4;
+            padding: 20px;
+            border-right: 1px solid #ddd;
+            overflow-y: auto;
+        }
+        #content {
+            flex-grow: 1;
+            padding: 40px;
+            overflow-y: auto;
+            max-width: 900px;
+        }
+        nav ul {
+            list-style: none;
+            padding: 0;
+        }
+        nav li {
+            margin-bottom: 10px;
+        }
+        nav a {
+            text-decoration: none;
+            color: #0366d6;
+            cursor: pointer;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+        pre {
+            background-color: #f6f8fa;
+            padding: 16px;
+            border-radius: 6px;
+            overflow: auto;
+            position: relative; /* For copy button positioning */
+        }
+        .copy-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            padding: 5px 10px;
+            font-size: 12px;
+            color: #24292e;
+            background-color: #eff3f6;
+            background-image: linear-gradient(-180deg, #fafbfc, #eff3f6 90%);
+            border: 1px solid rgba(27, 31, 35, 0.2);
+            border-radius: 3px;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        pre:hover .copy-btn {
+            opacity: 1;
+        }
+        .copy-btn:hover {
+            background-color: #e6ebf1;
+            background-image: linear-gradient(-180deg, #f0f3f6, #e6ebf1 90%);
+            border-color: rgba(27, 31, 35, 0.35);
+        }
+        .copy-btn:active {
+            background-color: #e9eff5;
+            background-image: none;
+            border-color: rgba(27, 31, 35, 0.35);
+            box-shadow: inset 0 0.15em 0.3em rgba(27, 31, 35, 0.15);
+        }
+        code {
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 85%;
+        }
+        h1, h2, h3 {
+            border-bottom: 1px solid #eaecef;
+            padding-bottom: .3em;
+        }
+        .active {
+            font-weight: bold;
+            color: #24292e;
+        }
+
+        /* Modal Styles */
+        #modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        #modal-container {
+            background: #fff;
+            width: 80%;
+            max-width: 800px;
+            max-height: 80vh;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        #modal-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        #modal-header h3 {
+            margin: 0;
+            border: none;
+            padding: 0;
+        }
+        #modal-body {
+            padding: 20px;
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+        #modal-close {
+            cursor: pointer;
+            font-size: 24px;
+            line-height: 1;
+            color: #666;
+        }
+        #modal-close:hover {
+            color: #000;
+        }
+    </style>
+</head>
+<body>
+
+<div id="sidebar">
+    <h3>📖 Lectures</h3>
+    <nav>
+        <ul id="menu">
+            <li><a onclick="loadDoc('00_Introduction_and_Outline.md', this)" class="active">00. Introduction</a></li>
+            <li><a onclick="loadDoc('00_Setup_Instructions.md', this)">01. Setup & Installation</a></li>
+            <li><a onclick="loadDoc('01_Pods_and_ReplicaSets.md', this)">02. Pods & ReplicaSets</a></li>
+            <li><a onclick="loadDoc('02_Deployments_and_RollingUpdates.md', this)">03. Deployments</a></li>
+            <li><a onclick="loadDoc('03_Services_Basics.md', this)">04. Services Basics</a></li>
+            <li><a onclick="loadDoc('04_LoadBalancer_Deep_Dive.md', this)">05. LoadBalancer Deep Dive</a></li>
+            <li><a onclick="loadDoc('Cheatsheet.md', this)">📋 Cheatsheet</a></li>
+        </ul>
+    </nav>
+    <hr>
+    <h3>📂 Examples</h3>
+    <nav>
+        <ul id="examples-menu">
+            <li><a onclick="showModal('examples/01-pod.yaml')">01-pod.yaml</a></li>
+            <li><a onclick="showModal('examples/02-deployment.yaml')">02-deployment.yaml</a></li>
+            <li><a onclick="showModal('examples/03-services.yaml')">03-services.yaml</a></li>
+            <li><a onclick="showModal('examples/04-load-balancer-demo.yaml')">04-load-balancer-demo.yaml</a></li>
+        </ul>
+    </nav>
+    <hr>
+    <h3>📜 Scripts</h3>
+    <nav>
+        <ul id="scripts-menu">
+            <li><a onclick="showModal('examples/test-load-balancer.sh')">test-load-balancer.sh</a></li>
+            <li><a onclick="showModal('start-portal.sh')">start-portal.sh</a></li>
+        </ul>
+    </nav>
+</div>
+
+<div id="content">
+    <div id="markdown-body">Loading...</div>
+</div>
+
+<div id="modal-overlay" onclick="closeModal()">
+    <div id="modal-container" onclick="event.stopPropagation()">
+        <div id="modal-header">
+            <h3 id="modal-title">Example File</h3>
+            <span id="modal-close" onclick="closeModal()">&times;</span>
+        </div>
+        <div id="modal-body">
+            <pre><code id="modal-code"></code></pre>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Configure marked to use highlight.js
+    marked.setOptions({
+        highlight: function(code, lang) {
+            const language = hljs.getLanguage(lang) ? lang : 'plaintext';
+            return hljs.highlight(code, { language }).value;
+        },
+        langPrefix: 'hljs language-'
+    });
+
+    async function loadDoc(file, element) {
+        const contentDiv = document.getElementById('markdown-body');
+        
+        // Update active link
+        document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+        if (element) element.classList.add('active');
+
+        // Check if running via file:// protocol
+        if (window.location.protocol === 'file:') {
+            contentDiv.innerHTML = `
+                <div style="background: #fff9db; border: 1px solid #f59f00; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                    <h3 style="margin-top: 0; color: #d9480f;">⚠️ Local File Access Restricted</h3>
+                    <p>Modern browsers block <code>fetch()</code> requests when opening files directly via <code>file://</code> (double-clicking <code>index.html</code>) for security reasons.</p>
+                    <p><strong>To view this portal, please run a local web server:</strong></p>
+                    <pre style="background: #fff; border: 1px solid #ddd; padding: 10px;"><code># Using Python (standard on most systems)
+python3 -m http.server 8000
+
+# Or using Node.js
+npx serve .</code></pre>
+                    <p>Then visit <a href="http://localhost:8000" target="_blank">http://localhost:8000</a> in your browser.</p>
+                </div>
+            `;
+            return;
+        }
+
+        try {
+            const response = await fetch('docs/' + file);
+            if (!response.ok) throw new Error('Could not load ' + file);
+            const text = await response.text();
+            
+            // Render markdown
+            contentDiv.innerHTML = marked.parse(text);
+            
+            // Intercept clicks on links inside the rendered markdown
+            contentDiv.querySelectorAll('a').forEach(link => {
+                const href = link.getAttribute('href');
+                if (href && href.endsWith('.md')) {
+                    // Extract filename from path (e.g., ./01_Pods.md -> 01_Pods.md)
+                    const fileName = href.split('/').pop();
+                    link.onclick = (e) => {
+                        e.preventDefault();
+                        // Find the corresponding menu link to keep active state in sync
+                        const menuLinks = document.querySelectorAll('#menu a');
+                        let menuLink = Array.from(menuLinks)
+                            .find(a => a.getAttribute('onclick').includes(fileName));
+                        loadDoc(fileName, menuLink);
+                    };
+                } else if (href && href.startsWith('examples/')) {
+                    // Open example links in modal
+                    link.onclick = (e) => {
+                        e.preventDefault();
+                        showModal(href);
+                    };
+                }
+            });
+
+            // Re-highlight code blocks
+            document.querySelectorAll('pre code').forEach((block) => {
+                hljs.highlightElement(block);
+                
+                // Add copy button
+                const pre = block.parentElement;
+                if (pre.querySelector('.copy-btn')) return; // Avoid duplicates
+
+                const button = document.createElement('button');
+                button.className = 'copy-btn';
+                button.textContent = 'Copy';
+                button.onclick = () => {
+                    const text = block.innerText;
+                    navigator.clipboard.writeText(text).then(() => {
+                        button.textContent = 'Copied!';
+                        setTimeout(() => {
+                            button.textContent = 'Copy';
+                        }, 2000);
+                    });
+                };
+                pre.appendChild(button);
+            });
+
+            // Update URL hash without jumping
+            window.history.pushState(null, null, '#' + file);
+
+        } catch (error) {
+            contentDiv.innerHTML = '<p style="color:red">Error: ' + error.message + '</p>';
+        }
+    }
+
+    async function showModal(fileUrl) {
+        const modalOverlay = document.getElementById('modal-overlay');
+        const modalCode = document.getElementById('modal-code');
+        const modalTitle = document.getElementById('modal-title');
+        
+        modalTitle.textContent = fileUrl.split('/').pop();
+        modalCode.textContent = 'Loading...';
+        modalOverlay.style.display = 'flex';
+
+        try {
+            const response = await fetch(fileUrl);
+            if (!response.ok) throw new Error('Could not load ' + fileUrl);
+            const text = await response.text();
+            
+            modalCode.textContent = text;
+            
+            // Determine language for highlighting
+            const ext = fileUrl.split('.').pop();
+            const language = ext === 'yaml' || ext === 'yml' ? 'yaml' : (ext === 'sh' ? 'bash' : 'plaintext');
+            
+            modalCode.className = 'hljs language-' + language;
+            hljs.highlightElement(modalCode);
+            
+            // Add copy button to the modal pre
+            const pre = modalCode.parentElement;
+            if (!pre.querySelector('.copy-btn')) {
+                const button = document.createElement('button');
+                button.className = 'copy-btn';
+                button.textContent = 'Copy';
+                button.onclick = () => {
+                    navigator.clipboard.writeText(text).then(() => {
+                        button.textContent = 'Copied!';
+                        setTimeout(() => {
+                            button.textContent = 'Copy';
+                        }, 2000);
+                    });
+                };
+                pre.appendChild(button);
+            } else {
+                // Update copy button for new content
+                const button = pre.querySelector('.copy-btn');
+                button.onclick = () => {
+                    navigator.clipboard.writeText(text).then(() => {
+                        button.textContent = 'Copied!';
+                        setTimeout(() => {
+                            button.textContent = 'Copy';
+                        }, 2000);
+                    });
+                };
+            }
+        } catch (error) {
+            modalCode.textContent = 'Error: ' + error.message;
+        }
+    }
+
+    function closeModal() {
+        document.getElementById('modal-overlay').style.display = 'none';
+    }
+
+    // Handle initial load based on hash or default
+    window.onload = () => {
+        const hash = window.location.hash.substring(1);
+        const menuLinks = document.querySelectorAll('#menu a');
+        let initialFile = '00_Introduction_and_Outline.md';
+        let initialLink = menuLinks[0];
+
+        if (hash) {
+            menuLinks.forEach(link => {
+                const onclickAttr = link.getAttribute('onclick');
+                if (onclickAttr && onclickAttr.includes(hash)) {
+                    initialFile = hash;
+                    initialLink = link;
+                }
+            });
+        }
+        loadDoc(initialFile, initialLink);
+    };
+
+    // Handle back/forward navigation
+    window.onpopstate = () => {
+        const hash = window.location.hash.substring(1);
+        if (hash) {
+            const menuLinks = document.querySelectorAll('#menu a');
+            menuLinks.forEach(link => {
+                const onclickAttr = link.getAttribute('onclick');
+                if (onclickAttr && onclickAttr.includes(hash)) {
+                    loadDoc(hash, link);
+                }
+            });
+        }
+    };
+</script>
+
+</body>
+</html>

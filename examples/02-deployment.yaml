@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rolling-web
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: rolling-web
+  template:
+    metadata:
+      labels:
+        app: rolling-web
+    spec:
+      containers:
+      - name: web
+        image: hashicorp/http-echo:latest
+        args:
+        - "-text=VERSION 1"
+        ports:
+        - containerPort: 5678
